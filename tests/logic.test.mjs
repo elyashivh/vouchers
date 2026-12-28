@@ -1,0 +1,11 @@
+import { test } from "node:test"; import assert from "node:assert/strict";
+import { parseVoucher, looksLikeCode } from "../parse.js"; import { state, totalLeft, newBalance, timeLeft, toCsv } from "../logic.js";
+const T="2027-01-01", m=(o)=>({name:"א",kind:"money",original_amount:100,balance:100,expires_on:null,...o});
+test("message with everything",()=>assert.deepEqual(parseVoucher('היי אלישיב! קיבלת BUYME בשווי 300 ש"ח. קוד 1234-5678-9012. בתוקף עד 31/12/2031 https://buyme.co.il/g/abc?x=1.'),{issuer:"BUYME",original_amount:"300",expires_on:"2031-12-31",link:"https://buyme.co.il/g/abc?x=1"}));
+test("hebrew month, currency first, thousands",()=>assert.deepEqual(parseVoucher("הייטק זון: תו קנייה ₪1,250.50 תוקף השובר: 5 במרץ 2028"),{issuer:"הייטקזון",original_amount:"1250.5",expires_on:"2028-03-05",link:""}));
+test("uncertain stays empty",()=>{const r=parseVoucher("נשלח ב-01/02/2027. קנו ב-200 ₪ וקבלו 50 ₪. קוד 99887766");assert.deepEqual(r,{issuer:"",original_amount:"",expires_on:"",link:""});assert.equal(parseVoucher("בתוקף עד 31/02/2028").expires_on,"")});
+test("codes",()=>{assert.ok(looksLikeCode("קוד 1234 5678 9012"));assert.ok(looksLikeCode("AB12CD34"));assert.ok(!looksLikeCode("מתנה מההורים, עד 300 שקל, 1.2.2027"));assert.ok(!looksLikeCode("BUYME מההורים"))});
+test("states and total",()=>{assert.equal(state(m({expires_on:"2027-01-31"}),T),"soon");assert.equal(state(m({expires_on:"2027-02-01"}),T),"active");assert.equal(state(m({expires_on:"2027-01-01"}),T),"soon");assert.equal(state(m({expires_on:"2026-12-31"}),T),"expired");assert.equal(state(m({balance:0}),T),"used");
+ assert.equal(totalLeft([m({balance:0.1}),m({balance:0.2}),m({expires_on:"2026-01-01"}),{kind:"item",used:false}],T),0.3);assert.equal(timeLeft(m({expires_on:"2027-01-02"}),T),"נשאר יום אחד")});
+test("balance",()=>{assert.deepEqual(newBalance(m({balance:60}),"paid","45.90"),{balance:14.1});assert.ok(newBalance(m({balance:60}),"paid","61").error);assert.ok(newBalance(m({}),"left","101").error);assert.ok(newBalance(m({}),"left","-5").error);assert.deepEqual(newBalance(m({}),"left","0"),{balance:0})});
+test("csv never holds a formula",()=>assert.ok(toCsv([m({name:"=1+1"})]).includes("'=1+1")));

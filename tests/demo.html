@@ -1,0 +1,12 @@
+<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../style.css"><main id="app"></main><nav id="nav" hidden></nav><dialog id="sheet"></dialog><div id="toast" hidden></div>
+<script type="module">
+import {start} from "../app.js"; import {todayIL} from "../logic.js";
+const D=n=>new Date(Date.parse(todayIL())+n*864e5).toISOString().slice(0,10), u=new Date().toISOString(); let n=0;
+const mk=o=>({id:"v"+ ++n,name:"",issuer:"BUYME",kind:"money",original_amount:null,balance:null,used:false,expires_on:null,location:null,redeem_at:null,notes:null,has_link:false,version:1,updated_at:u,...o});
+window.db=[mk({name:"ביימי מיום ההולדת",original_amount:300,balance:180.5,expires_on:D(400),has_link:true,redeem_at:"פוקס, גולף"}),mk({name:"תו לחג",issuer:"הייטקזון",original_amount:500,balance:500,expires_on:D(6)}),mk({name:"ארוחת בוקר זוגית",kind:"item",expires_on:D(25),has_link:true}),mk({name:"כרטיס מתנה פיזי",issuer:"גולף",original_amount:100,balance:100,location:"במגירה <b>x</b>"}),mk({name:"שובר ישן",original_amount:80,balance:80,expires_on:D(-3)}),mk({name:"נוצל",original_amount:50,balance:0,expires_on:D(90)})];
+let out; const c=x=>structuredClone(x); window.saved=[];
+start({signedIn:async()=>!location.search.includes("login"),signIn:async(a,p)=>{if(p!=="ok")throw Error("השם או הסיסמה שגויים.")},signOut:async()=>out(),onSignOut:f=>out=f,load:async()=>c(db),
+save:async(p,f)=>{saved.push(p);if(!f&&db.some(v=>v.id!==p.id&&v.original_amount==p.original_amount&&v.issuer===p.issuer&&p.kind==="money"))return{status:"duplicate",id:"v1"};let v=db.find(x=>x.id===p.id);if(v)Object.assign(v,p,{version:v.version+1});else db.push(mk({...p,has_link:!!p.link}));return{status:"saved"}},
+setLeft:async(v,b,us)=>{const x=db.find(y=>y.id===v.id);if(x.version!==v.version)return{status:"conflict"};x.version++;if(x.kind==="money")x.balance=b;else x.used=us;return{status:"saved",version:x.version}},
+openLink:async()=>"https://buyme.example/x",remove:async id=>{db=db.filter(v=>v.id!==id)},pushKey:async()=>"",pushOn:async()=>{},pushOff:async()=>{},watch:()=>{}});
+</script></html>
